@@ -11,7 +11,7 @@ function padMs(n) {
 
 function toTimestamp(segments) {
   // segments: [leadingHour?, min, sec, ms]
-  const hasHour = segments.length === 4
+  const hasHour = segments.length === 4 && segments[0] !== undefined
   const h = hasHour ? Number(segments[0].replace(':', '')) : 0
   const m = Number(segments[hasHour ? 1 : 0])
   const s = Number(segments[hasHour ? 2 : 1])
@@ -20,6 +20,11 @@ function toTimestamp(segments) {
 }
 
 export function parseSrt(text) {
+  // Strip UTF-8 Byte Order Mark (BOM) if present
+  if (text.startsWith('\ufeff')) {
+    text = text.slice(1)
+  }
+
   const blocks = text
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
