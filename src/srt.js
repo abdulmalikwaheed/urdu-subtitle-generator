@@ -11,11 +11,10 @@ function padMs(n) {
 
 function toTimestamp(segments) {
   // segments: [leadingHour?, min, sec, ms]
-  const hasHour = segments.length === 4
-  const h = hasHour ? Number(segments[0].replace(':', '')) : 0
-  const m = Number(segments[hasHour ? 1 : 0])
-  const s = Number(segments[hasHour ? 2 : 1])
-  const ms = Number(segments[hasHour ? 3 : 2])
+  const h = segments[0] !== undefined ? Number(segments[0].replace(':', '')) : 0
+  const m = Number(segments[1])
+  const s = Number(segments[2])
+  const ms = Number(segments[3])
   return `${two(h)}:${two(m)}:${two(s)},${padMs(ms)}`
 }
 
@@ -44,7 +43,6 @@ export function parseSrt(text) {
       const maybeIndex = Number(lines[timeLineIdx - 1].trim())
       if (Number.isInteger(maybeIndex)) {
         index = maybeIndex
-        timeLineIdx -= 1
       }
     }
     autoIndex = index + 1
