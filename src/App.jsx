@@ -24,7 +24,9 @@ const SAMPLE = `1
 `
 
 function download(filename, text) {
-  const blob = new Blob([text], { type: 'application/x-subrip;charset=utf-8' })
+  // Prepend the UTF-8 Byte Order Mark (BOM) so that programs like CapCut and Adobe Premiere Pro
+  // correctly recognize the file as UTF-8 encoded, preventing letters from displaying as boxes/tofu or being missing.
+  const blob = new Blob(['\ufeff' + text], { type: 'application/x-subrip;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
@@ -42,13 +44,18 @@ export default function App() {
   const [translating, setTranslating] = useState(false)
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [error, setError] = useState('')
+  const [urduTranslations, setUrduTranslations] = useState({})
   const fileRef = useRef(null)
   const abortRef = useRef(null)
 
   const cues = useMemo(() => {
     const parsed = parseSrt(input)
-    return parsed.map((c, i) => ({ ...c, id: i }))
-  }, [input])
+    return parsed.map((c, i) => ({
+      ...c,
+      id: i,
+      urdu: urduTranslations[i] !== undefined ? urduTranslations[i] : '',
+    }))
+  }, [input, urduTranslations])
 
   const translatedCount = cues.filter((c) => c.urdu.trim()).length
 
@@ -59,13 +66,18 @@ export default function App() {
   function handleFile(file) {
     if (!file) return
     const reader = new FileReader()
-    reader.onload = () => setInput(String(reader.result))
+    reader.onload = () => {
+      setInput(String(reader.result))
+      setUrduTranslations({})
+    }
     reader.readAsText(file, 'utf-8')
   }
 
   function updateUrdu(id, value) {
-    const target = cues.find((c) => c.id === id)
-    if (target) target.urdu = value
+    setUrduTranslations((prev) => ({
+      ...prev,
+      [id]: value,
+    }))
   }
 
   async function handleTranslate() {
@@ -83,9 +95,11 @@ export default function App() {
         signal: abortRef.current.signal,
         onProgress: (done) => setProgress({ done, total: cues.length }),
       })
-      cues.forEach((c, i) => {
-        c.urdu = results[i]
+      const newTranslations = {}
+      results.forEach((translatedText, i) => {
+        newTranslations[i] = translatedText
       })
+      setUrduTranslations(newTranslations)
     } catch (err) {
       if (err.name !== 'AbortError') {
         setError(
@@ -143,12 +157,19 @@ export default function App() {
               className="btn ghost"
               onClick={() => {
                 setInput(SAMPLE)
+                setUrduTranslations({})
                 setError('')
               }}
             >
               Load sample
             </button>
-            <button className="btn ghost" onClick={() => setInput('')}>
+            <button
+              className="btn ghost"
+              onClick={() => {
+                setInput('')
+                setUrduTranslations({})
+              }}
+            >
               Clear
             </button>
           </div>
@@ -181,6 +202,7 @@ export default function App() {
           value={input}
           onChange={(e) => {
             setInput(e.target.value)
+            setUrduTranslations({})
             setError('')
           }}
         />

@@ -19,6 +19,11 @@ function toTimestamp(segments) {
 }
 
 export function parseSrt(text) {
+  // Strip UTF-8 Byte Order Mark (BOM) if present
+  if (text.startsWith('\ufeff')) {
+    text = text.slice(1)
+  }
+
   const blocks = text
     .replace(/\r\n/g, '\n')
     .split(/\n\s*\n/)
