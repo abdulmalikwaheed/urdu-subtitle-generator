@@ -24,7 +24,9 @@ const SAMPLE = `1
 `
 
 function download(filename, text) {
-  const blob = new Blob([text], { type: 'application/x-subrip;charset=utf-8' })
+  // Prepend the UTF-8 Byte Order Mark (BOM) so that programs like CapCut and Adobe Premiere Pro
+  // correctly recognize the file as UTF-8 encoded, preventing letters from displaying as boxes/tofu.
+  const blob = new Blob(['\ufeff' + text], { type: 'application/x-subrip;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
